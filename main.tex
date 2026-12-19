@@ -1,0 +1,179 @@
+% Paste into Overleaf's main.tex. Compiler: pdfLaTeX.
+\documentclass[aspectratio=169,11pt,t]{beamer}
+\usepackage{lmodern}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\definecolor{ink}{HTML}{181818}
+\definecolor{bodygray}{HTML}{535557}
+\definecolor{safe}{HTML}{126D63}
+\definecolor{danger}{HTML}{AE4032}
+\definecolor{gold}{HTML}{996000}
+\setbeamercolor{normal text}{fg=bodygray,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=bodygray}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{5mm}\insertframetitle\par\vspace{2mm}}
+\setbeamertemplate{itemize item}{\small$\bullet$}
+\newenvironment{points}{\begin{itemize}\setlength{\itemsep}{4pt}}{\end{itemize}}
+\newcommand{\ok}{\textcolor{safe}{\textbf{OK}}}
+\newcommand{\pit}{\textcolor{danger}{\textbf{Pit}}}
+\newcommand{\maybe}{\textcolor{gold}{\textbf{Pit?}}}
+\newcommand{\beast}{\textcolor{danger}{\textbf{W}}}
+\newcommand{\treasure}{\textcolor{gold}{\textbf{Gold}}}
+% Rows run from north to south. Each cell is one room.
+\newcommand{\room}[1]{\makebox[9mm]{#1}}
+\newcommand{\rooms}[5]{#1&\room{#2}&\room{#3}&\room{#4}&\room{#5}\\\cline{2-5}}
+\newcommand{\northrows}{\rooms{4}{}{}{}{}\rooms{3}{}{}{}{}}
+\newcommand{\cave}[2]{%
+\begin{minipage}[t]{.325\linewidth}\centering
+\footnotesize\setlength{\tabcolsep}{0pt}\renewcommand{\arraystretch}{1.55}
+\begin{tabular}{r@{\hspace{2mm}}|c|c|c|c|}
+\cline{2-5}
+#1
+\multicolumn{1}{c}{}&\multicolumn{1}{c}{1}&\multicolumn{1}{c}{2}&
+\multicolumn{1}{c}{3}&\multicolumn{1}{c}{4}
+\end{tabular}\par\vspace{1mm}{\small #2\par}
+\end{minipage}}
+\newcommand{\maps}[3]{\vfill\noindent#1\hfill#2\hfill#3\par\vspace{3mm}}
+\newcommand{\layoutcase}[3]{\cave{\northrows
+\rooms{2}{\ok}{#1}{}{}\rooms{1}{Start}{B}{#2}{}}{#3}}
+\newcommand{\latermap}[5]{\cave{\rooms{4}{}{}{}{}\rooms{3}{\beast}{#1}{}{}
+\rooms{2}{#2}{#3}{}{}\rooms{1}{#4}{B}{\pit}{}}{#5}}
+\begin{document}
+
+\begin{frame}{The Wumpus World}
+\begin{points}
+\item An agent enters a cave with 16 rooms and one arrow.
+\item A live Wumpus (W) or a bottomless pit can kill it.
+\item To win, the agent must \textbf{bring the gold back to the entrance}.
+\end{points}
+\maps
+{\cave{\northrows\rooms{2}{}{}{}{}\rooms{1}{$\rightarrow$}{}{}{}}{Where does it start?}}
+{\cave{\rooms{4}{}{}{}{\pit}\rooms{3}{\beast}{}{\pit}{}
+\rooms{2}{}{}{}{}\rooms{1}{}{}{\pit}{}}{Where are the hazards?}}
+{\cave{\rooms{4}{}{}{}{}\rooms{3}{}{\treasure}{}{}
+\rooms{2}{}{}{}{}\rooms{1}{Start}{}{}{}}{Can it get back safely?}}
+\end{frame}
+
+\begin{frame}{The rules of the cave}
+\begin{points}
+\item The agent starts at $[1,1]$ facing east. Coordinates give the column first, then the row.
+\item It can move forward one room or turn $90^\circ$ left or right.
+\item It can shoot once. The arrow flies straight until it hits the Wumpus or a wall.
+\item It can grab gold in its room and climb out only at $[1,1]$.
+\end{points}
+\vfill
+\centering
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}cccc@{}}
+\Large\textcolor{safe}{$+1000$}&\Large\textcolor{danger}{$-1000$}&
+\Large $-1$&\Large $-10$\\[4pt]
+Exit with gold&Death&Each action&Using the arrow
+\end{tabular*}
+\par\vspace{6mm}
+\end{frame}
+
+\begin{frame}{What can the agent sense?}
+\begin{points}
+\item A \textbf{stench} means the Wumpus is in a neighboring room.
+\item A \textbf{breeze} means at least one neighbor has a pit.
+\item A \textbf{glitter} means the gold is in the agent's own room.
+\item A \textbf{bump} means a wall blocked the last move.
+\item A \textbf{scream} echoes through the cave when the Wumpus dies.
+\end{points}
+\vfill
+\textbf{Which rooms count as neighbors?}\par
+Only rooms that share a side. Diagonal rooms do not count.
+\par\vspace{5mm}
+\end{frame}
+
+\begin{frame}{What makes the cave difficult?}
+\begin{points}
+\item \textbf{Partially observable.} The agent senses local clues but cannot see the cave map.
+\item \textbf{Static and single-agent.} The Wumpus stays put. Only the agent makes decisions.
+\item \textbf{Discrete and deterministic.} Once the layout is fixed, each action has a predictable effect in a given state.
+\item \textbf{Sequential.} A clue from one room can change which move is safe several turns later.
+\end{points}
+\vfill
+The agent stores the rules and its observations in a \textbf{knowledge base} (KB).
+\par\vspace{5mm}
+\end{frame}
+
+\begin{frame}{The first two rooms}
+\begin{points}
+\item At $[1,1]$, no breeze and no stench mean both neighbors are safe.
+\item At $[2,1]$, the agent feels a breeze (B) but smells no stench.
+\item There could be pits at $[2,2]$, at $[3,1]$, or in \textbf{both rooms}.
+\end{points}
+\maps
+{\cave{\northrows\rooms{2}{\ok}{}{}{}\rooms{1}{Start}{\ok}{}{}}{Two safe neighbors}}
+{\layoutcase{\maybe}{\maybe}{Two possible pits}}
+{\cave{\northrows\rooms{2}{A}{\maybe}{}{}\rooms{1}{$\uparrow$}{$\leftarrow$}{\maybe}{}}{Agent at $[1,2]$}}
+\end{frame}
+
+\begin{frame}{Which pit layouts fit the evidence?}
+\begin{points}
+\item Each of $[1,2]$, $[2,2]$ and $[3,1]$ can have a pit or no pit. That gives $2^3=8$ possible layouts.
+\item No breeze at the start rules out a pit at $[1,2]$.
+\item The breeze at $[2,1]$ leaves \textbf{three layouts}. Is $[2,2]$ safe?
+\end{points}
+\maps
+{\layoutcase{\pit}{}{Pit at $[2,2]$ only}}
+{\layoutcase{}{\pit}{Pit at $[3,1]$ only}}
+{\layoutcase{\pit}{\pit}{Pits in both rooms}}
+\end{frame}
+
+\begin{frame}{What can the agent prove?}
+\begin{points}
+\item A \textbf{model} assigns a truth value to each claim. For example, $P_{2,2}$ means that room $[2,2]$ contains a pit.
+\item \textbf{Model checking} tests a claim in every model that fits the knowledge base.
+\item If the claim holds in all of them, the KB \textbf{entails} it.
+\end{points}
+\vfill
+\begin{tabular}{@{}ll}
+$\mathrm{KB}\models\neg P_{1,2}$ & All three layouts leave $[1,2]$ free of pits.\\[7pt]
+$\mathrm{KB}\not\models\neg P_{2,2}$ & Two layouts put a pit at $[2,2]$.
+\end{tabular}
+\par\medskip
+The agent needs another clue before it can enter $[2,2]$ safely.
+\par\vspace{4mm}
+\end{frame}
+
+\begin{frame}{A stench at $[1,2]$ settles the question}
+\begin{points}
+\item The agent smells the Wumpus at $[1,2]$ but smelled nothing at $[2,1]$. That rules out $[2,2]$ and leaves $[1,3]$ for the Wumpus.
+\item No breeze at $[1,2]$ rules out a pit at $[2,2]$. The earlier breeze must come from a pit at $[3,1]$.
+\end{points}
+\maps
+{\cave{\northrows\rooms{2}{S}{\maybe}{}{}\rooms{1}{Start}{B}{\maybe}{}}{Stench (S), no breeze}}
+{\cave{\rooms{4}{}{}{}{}\rooms{3}{\beast}{}{}{}\rooms{2}{S}{}{}{}\rooms{1}{Start}{B}{}{}}{Wumpus at $[1,3]$}}
+{\latermap{}{S}{\ok}{Start}{Safe to enter $[2,2]$}}
+\end{frame}
+
+\begin{frame}{The gold and the way home}
+\begin{points}
+\item At $[2,2]$, no breeze or stench means the agent can move north.
+\item At $[2,3]$, it senses a stench, a breeze and \textbf{glitter}. The hazards are next door. The gold is here.
+\item The agent grabs the gold, retraces a safe route and climbs out.
+\end{points}
+\maps
+{\latermap{\ok}{S}{$\uparrow$}{Start}{Move north}}
+{\latermap{\treasure}{S}{\ok}{Start}{Grab the gold}}
+{\latermap{$\downarrow$}{$\downarrow$}{$\leftarrow$}{Exit}{Return to $[1,1]$}}
+\end{frame}
+
+\begin{frame}{Why did the agent succeed?}
+\begin{points}
+\item A single breeze left three possible pit layouts.
+\item The absence of a breeze in another room ruled out two of them.
+\item The agent combined observations from different times and places to \textbf{prove the next move was safe}.
+\end{points}
+\vfill
+\textbf{Could the agent always win?}\par
+\smallskip
+No. Some caves have no safe path to the gold. In others, the agent must choose between taking a risk and leaving empty-handed.
+\vfill
+{\footnotesize Stuart Russell and Peter Norvig, \emph{Artificial Intelligence: A Modern Approach}, 4th ed.,\\
+Chapter 7, Sections 7.2--7.4, PDF pages 223--231. Maps adapted from Figures 7.2--7.5.\par}
+\vspace{3mm}
+\end{frame}
+\end{document}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wumpus World · Knowledge-based agent</title>
+    <script>
+      // Choose the palette before the first paint, even when storage is disabled.
+      const colorPreference = matchMedia('(prefers-color-scheme: dark)')
+      let preferredTheme
+      try {
+        preferredTheme = localStorage.getItem('wumpusTheme')
+      } catch {}
+      document.documentElement.dataset.theme =
+        preferredTheme || (colorPreference.matches ? 'dark' : 'light')
+    </script>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="agent.js"></script>
+    <script defer src="art.js"></script>
+    <script defer src="icons.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1><canvas id="logo" aria-hidden="true"></canvas>Wumpus World</h1>
+        <div class="tools">
+          <button id="new">＋ New cave</button>
+          <button id="reset" title="Retry same cave"><i data-icon="rotate-ccw"></i>Retry</button>
+          <button id="help"><i data-icon="book-open"></i>How it works</button>
+          <button id="theme" aria-label="Switch theme"></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="map">
+        <div class="heading">
+          <h2>Cave map</h2>
+          <button id="score"></button>
+          <button id="reveal" aria-pressed="false"></button>
+        </div>
+        <div class="grid">
+          <div class="axis y"><span>4</span><span>3</span><span>2</span><span>1</span></div>
+          <canvas id="board" width="200" height="200" role="img"></canvas>
+          <div id="annotations" aria-hidden="true"></div>
+          <div id="targets" hidden></div>
+          <div class="axis x"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+        </div>
+        <div class="legend">
+          <span><b>?</b>Unknown</span
+          ><span
+            ><b><i data-icon="check"></i></b>Safe</span
+          ><span
+            ><b><i data-icon="footprints"></i></b>Visited</span
+          ><span><b>!</b>Danger</span>
+        </div>
+        <div id="boardHint"></div>
+        <div id="keyHint" hidden>Move with ↑ ↓ ← → or WASD · Turns count toward your score</div>
+      </section>
+      <section class="reason">
+        <div class="heading">
+          <div class="modes">
+            <button id="learn">Learn</button><button id="manual">Manual</button
+            ><button id="auto">Automatic</button>
+          </div>
+          <button id="rules"><i data-icon="list-checks"></i>Logic rules</button>
+        </div>
+        <article aria-live="polite">
+          <div class="stats">
+            <span id="step"></span><span id="direction"></span><span id="arrow"></span
+            ><button id="log">History</button>
+          </div>
+          <div class="observation">
+            <h3><i data-icon="scan-eye"></i>Percepts <span id="position"></span></h3>
+            <div id="chips"></div>
+          </div>
+          <div class="knowledge">
+            <h3 id="summary"></h3>
+            <ul id="facts"></ul>
+            <button id="proof">View proof <i data-icon="arrow-right"></i></button>
+          </div>
+          <div id="result" hidden></div>
+          <div id="action"></div>
+        </article>
+        <div class="playback">
+          <div id="controls"></div>
+        </div>
+      </section>
+    </main>
+    <dialog>
+      <div class="dialogtitle">
+        <h2 id="title"></h2>
+        <button aria-label="Close" id="close"><i data-icon="x"></i></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+  </body>
+</html>
